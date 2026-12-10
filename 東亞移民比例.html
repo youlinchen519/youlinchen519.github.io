@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>東亞各國移民至美國比例（1820–2022）</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 28px 20px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin: 8px 0 14px;
+      font-size: 13px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .legend-item.dimmed { opacity: 0.35; }
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      overflow-x: auto;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      min-width: 920px;
+      height: auto;
+    }
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      opacity: 0;
+      transition: opacity 0.1s ease;
+      z-index: 999;
+      min-width: 210px;
+    }
+    .tooltip .tt-title { font-weight: 700; margin-bottom: 4px; color: #93c5fd; }
+    .tooltip .tt-sep { border-top: 1px solid rgba(255,255,255,0.16); margin: 5px 0; }
+    .note-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .source {
+      font-weight: 600;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>東亞各國／地區移民至美國不同時間段比例（1820–2022）</h1>
+        <p class="subtitle" id="modeDesc">顯示每個時間段內，東亞各國／地區佔東亞移民總和的百分比（100% 堆疊長條圖）</p>
+      </div>
+      <div class="controls">
+        <button class="btn active" data-mode="eaShare">佔東亞移民比例 (%)</button>
+        <button class="btn" data-mode="allShare">佔全體美國移民比例 (%)</button>
+        <button class="btn" data-mode="count">實際移民人數 (人)</button>
+      </div>
+    </header>
+
+    <div class="legend" id="legend"></div>
+
+    <div class="chart-wrap">
+      <svg id="chart" viewBox="0 0 1160 500" aria-label="東亞移民比例堆疊長條圖"></svg>
+    </div>
+
+    <div class="note-box">
+      <span class="source">資料來源：美國國土安全部移民統計年鑑 2022（Table 2，依最後居住國統計；1906 年前為原籍國）</span>
+      <span>提示：將滑鼠移到長條色塊上可查看詳細人數與比例；點擊上方圖例可顯示／隱藏特定國家或地區。</span>
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    const DATA = {"periods":["1820 to 1829","1830 to 1839","1840 to 1849","1850 to 1859","1860 to 1869","1870 to 1879","1880 to 1889","1890 to 1899","1900 to 1909","1910 to 1919","1920 to 1929","1930 to 1939","1940 to 1949","1950 to 1959","1960 to 1969","1970 to 1979","1980 to 1989","1990 to 1999","2000 to 2009","2010 to 2019","2020","2021","2022"],"countries":[{"name":"China (中國)","data":[3,8,32,35933,54028,133139,65797,15268,19884,20916,30648,5874,16072,8836,14060,17627,170897,342058,591711,707314,39642,48072,62022]},{"name":"Hong Kong (香港)","data":[0,0,0,0,0,0,0,0,0,0,0,0,0,13781,67047,117350,112132,116894,57583,27341,2143,1602,2564]},{"name":"Japan (日本)","data":[0,0,0,0,138,193,1583,13998,139712,77125,42057,2683,1557,41968,40956,52812,44150,66582,84552,59145,4153,4336,4248]},{"name":"Korea (南北韓)","data":[0,0,0,0,0,0,0,0,0,0,0,0,83,4845,27048,241192,322708,179770,209758,201059,16021,12352,14899]},{"name":"Taiwan (台灣)","data":[0,0,0,0,0,0,0,0,0,0,0,0,0,721,15657,83155,119051,132647,92657,53860,4759,4233,4714]}],"eastAsiaTotal":[3,8,32,35933,54166,133332,67380,29266,159596,98041,72705,8557,17712,70151,164768,512136,768938,837951,1036261,1048719,66718,70595,88447],"allTotal":[128502,538381,1427337,2814554,2081261,2742137,5248568,3694294,8202388,6347380,4295510,699375,856608,2499268,3213749,4248203,6244379,9775398,10299430,10633446,707362,740002,1018349]};
+    const COLORS = ["#e11d48", "#f59e0b", "#2563eb", "#10b981", "#8b5cf6"];
+    const hidden = new Set();
+    let mode = "eaShare";
+
+    const svg = document.getElementById("chart");
+    const legendEl = document.getElementById("legend");
+    const tooltip = document.getElementById("tooltip");
+    const modeDesc = document.getElementById("modeDesc");
+
+    const MODE_DESC = {
+      eaShare: "顯示每個時間段內，東亞各國／地區佔東亞移民總和的百分比（100% 堆疊長條圖）",
+      allShare: "顯示每個時間段內，東亞各國／地區佔全體美國移民總和的百分比（堆疊長條圖）",
+      count: "顯示每個時間段內，東亞各國／地區取得美國合法永久居民人數（堆疊長條圖）"
+    };
+
+    document.querySelectorAll(".btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        mode = btn.dataset.mode;
+        modeDesc.textContent = MODE_DESC[mode];
+        render();
+      });
+    });
+
+    function buildLegend() {
+      legendEl.innerHTML = "";
+      DATA.countries.forEach((c, idx) => {
+        const item = document.createElement("div");
+        item.className = "legend-item" + (hidden.has(idx) ? " dimmed" : "");
+        item.innerHTML = `<span class="swatch" style="background:${COLORS[idx]}"></span><span>${c.name}</span>`;
+        item.addEventListener("click", () => {
+          if (hidden.has(idx)) hidden.delete(idx);
+          else if (hidden.size < DATA.countries.length - 1) hidden.add(idx);
+          buildLegend();
+          render();
+        });
+        legendEl.appendChild(item);
+      });
+    }
+
+    function fmtNum(n) {
+      return Number(n).toLocaleString("zh-TW");
+    }
+
+    function render() {
+      const W = 1160, H = 500;
+      const pad = { top: 20, right: 24, bottom: 92, left: 74 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+      const n = DATA.periods.length;
+
+      // Compute values per period
+      const totalsPerPeriod = DATA.periods.map((_, pIdx) => {
+        let sum = 0;
+        DATA.countries.forEach((c, cIdx) => {
+          if (!hidden.has(cIdx)) sum += c.data[pIdx];
+        });
+        return sum;
+      });
+
+      let yMax = 100;
+      if (mode === "allShare") {
+        let maxPct = 0;
+        for (let p = 0; p < n; p++) {
+          const allT = DATA.allTotal[p] || 1;
+          const pct = (totalsPerPeriod[p] / allT) * 100;
+          if (pct > maxPct) maxPct = pct;
+        }
+        yMax = Math.ceil(maxPct / 5) * 5;
+        if (yMax < 5) yMax = 5;
+      } else if (mode === "count") {
+        const maxVal = Math.max(...totalsPerPeriod, 1);
+        const mag = Math.pow(10, Math.floor(Math.log10(maxVal)));
+        yMax = Math.ceil(maxVal / mag) * mag;
+      }
+
+      const barSlot = plotW / n;
+      const barW = Math.max(14, barSlot * 0.66);
+
+      let out = [];
+      // Y-axis gridlines & labels (5 ticks)
+      const ticks = 5;
+      for (let i = 0; i <= ticks; i++) {
+        const val = (yMax / ticks) * i;
+        const y = pad.top + plotH - (val / yMax) * plotH;
+        const label = mode === "count" ? fmtNum(Math.round(val)) : val.toFixed(0) + "%";
+        out.push(`<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`);
+        out.push(`<text x="${pad.left - 10}" y="${y + 4}" text-anchor="end" font-size="11.5" fill="#64748b">${label}</text>`);
+      }
+
+      // Axes
+      out.push(`<line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${pad.top + plotH}" stroke="#94a3b8" stroke-width="1.2"/>`);
+      out.push(`<line x1="${pad.left}" y1="${pad.top + plotH}" x2="${W - pad.right}" y2="${pad.top + plotH}" stroke="#94a3b8" stroke-width="1.2"/>`);
+
+      // Stacked bars
+      for (let p = 0; p < n; p++) {
+        const x = pad.left + p * barSlot + (barSlot - barW) / 2;
+        let currentBottomY = pad.top + plotH;
+
+        DATA.countries.forEach((c, cIdx) => {
+          if (hidden.has(cIdx)) return;
+          const raw = c.data[p];
+          const eaTotal = DATA.eastAsiaTotal[p];
+          const allTotal = DATA.allTotal[p];
+          const visibleEa = totalsPerPeriod[p];
+
+          let metric = 0;
+          if (mode === "eaShare") {
+            metric = visibleEa > 0 ? (raw / visibleEa) * 100 : 0;
+          } else if (mode === "allShare") {
+            metric = allTotal > 0 ? (raw / allTotal) * 100 : 0;
+          } else {
+            metric = raw;
+          }
+
+          const h = (metric / yMax) * plotH;
+          if (h > 0) {
+            const y = currentBottomY - h;
+            const eaPct = eaTotal > 0 ? ((raw / eaTotal) * 100).toFixed(2) : "0.00";
+            const allPct = allTotal > 0 ? ((raw / allTotal) * 100).toFixed(2) : "0.00";
+            out.push(
+              `<rect class="bar-seg" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" fill="${COLORS[cIdx]}" ` +
+              `data-period="${DATA.periods[p]}" data-country="${c.name}" data-raw="${raw}" data-eapct="${eaPct}" data-allpct="${allPct}" data-eatot="${eaTotal}" data-alltot="${allTotal}" ` +
+              `style="cursor:pointer; transition:opacity .12s;" />`
+            );
+            currentBottomY = y;
+          }
+        });
+
+        // X-axis labels (rotated for readability)
+        const lx = pad.left + p * barSlot + barSlot / 2;
+        const ly = pad.top + plotH + 12;
+        out.push(`<text x="${lx.toFixed(2)}" y="${ly}" transform="rotate(-40 ${lx.toFixed(2)} ${ly})" text-anchor="end" font-size="11" fill="#334155">${DATA.periods[p]}</text>`);
+      }
+
+      svg.innerHTML = out.join("");
+
+      svg.querySelectorAll(".bar-seg").forEach(seg => {
+        seg.addEventListener("mouseenter", e => {
+          seg.style.opacity = "0.82";
+          const d = seg.dataset;
+          tooltip.innerHTML = `
+            <div class="tt-title">${d.period}｜${d.country}</div>
+            <div>移民人數：<b>${fmtNum(d.raw)}</b> 人</div>
+            <div>佔東亞移民比例：<b>${d.eapct}%</b></div>
+            <div>佔全體移民比例：<b>${d.allpct}%</b></div>
+            <div class="tt-sep"></div>
+            <div>該期東亞總和：${fmtNum(d.eatot)} 人</div>
+            <div>該期全體總和：${fmtNum(d.alltot)} 人</div>
+          `;
+          tooltip.style.opacity = "1";
+        });
+        seg.addEventListener("mousemove", e => {
+          const offset = 14;
+          let left = e.clientX + offset;
+          let top = e.clientY + offset;
+          if (left + 230 > window.innerWidth) left = e.clientX - 230;
+          if (top + 160 > window.innerHeight) top = e.clientY - 160;
+          tooltip.style.left = left + "px";
+          tooltip.style.top = top + "px";
+        });
+        seg.addEventListener("mouseleave", () => {
+          seg.style.opacity = "1";
+          tooltip.style.opacity = "0";
+        });
+      });
+    }
+
+    buildLegend();
+    render();
+  </script>
+</body>
+</html>
