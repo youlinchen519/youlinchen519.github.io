@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WRA 拘留營名冊｜各年齡日裔出生地分布堆疊長條圖</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-light: #f0fdfa;
+      --accent: #1d4ed8;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #115e59 100%);
+      color: #fff;
+      padding: 28px 20px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    header .inner {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    header p {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 0.92rem;
+    }
+
+    .upload-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .upload-panel h2 {
+      margin: 0 0 12px;
+      font-size: 1.08rem;
+    }
+
+    .dropzone {
+      position: relative;
+      border: 2px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 22px 18px;
+      background: var(--surface-2);
+      transition: border-color 0.2s, background 0.2s;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .dropzone.loaded {
+      border-color: #22c55e;
+      border-style: solid;
+      background: var(--success-bg);
+    }
+
+    .dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .dropzone-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge-wait {
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .badge-ok {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .dropzone-hint {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .dropzone-status {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--success);
+      word-break: break-all;
+    }
+
+    .loading-overlay {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .loading-overlay.active {
+      display: block;
+    }
+
+    .controls-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .controls-panel.visible {
+      display: block;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+      align-items: flex-end;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 145px;
+    }
+
+    .control-group label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .control-group select,
+    .control-group input[type="number"],
+    .control-group input[type="text"] {
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .checkbox-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.86rem;
+      padding: 7px 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .stat-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .legend-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .legend-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+
+    .legend-swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .age-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+
+    .age-nav-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .nav-pill {
+      border: 1px solid #cbd5e1;
+      background: var(--surface);
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .nav-pill:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(600px, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 680px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chart-title {
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .chart-meta {
+      font-size: 0.79rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .region-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+    .pill-us {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .pill-jp {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .chart-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .chart-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      font-family: inherit;
+    }
+
+    .bar-seg {
+      transition: opacity 0.12s;
+      cursor: pointer;
+    }
+
+    .bar-seg:hover {
+      opacity: 0.82;
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius);
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state h3 {
+      margin: 0 0 8px;
+      color: var(--text);
+      font-size: 1.1rem;
+    }
+
+    #tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      max-width: 340px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      display: none;
+    }
+
+    #tooltip .tt-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #5eead4;
+    }
+
+    #tooltip .tt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <h1>WRA 拘留營名冊｜不同年齡日本人出生地分布堆疊長條圖</h1>
+      <p>瀏覽器端即時讀取資料檔，依單一年齡（一個年齡一張圖表）或年齡區間繪製出生地分布堆疊長條圖</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 單一資料上傳欄位 -->
+    <section class="upload-panel">
+      <h2>資料上傳欄位</h2>
+      <div class="dropzone" id="dz-data">
+        <input type="file" id="file-data" accept=".csv,text/csv" />
+        <div class="dropzone-title">
+          <span>請點選此處上傳主資料檔（例如：wra_拘留營名冊.csv）</span>
+          <span class="badge badge-wait" id="badge-data">尚未上傳</span>
+        </div>
+        <div class="dropzone-hint">點擊選擇檔案，或將資料集 CSV 拖曳至此（僅於本機瀏覽器運算，不上傳至外部伺服器）</div>
+        <div class="dropzone-status" id="status-data"></div>
+      </div>
+      <div class="loading-overlay" id="loading-msg">正在解析資料並計算各年齡出生地分布，請稍候...</div>
+    </section>
+
+    <!-- 互動控制列 -->
+    <section class="controls-panel" id="controls-panel">
+      <div class="controls-row">
+        <div class="control-group">
+          <label for="view-mode">圖表粒度（一個年齡一張表）</label>
+          <select id="view-mode">
+            <option value="single" selected>單一年齡（一個年齡一張圖）</option>
+            <option value="group">年齡區間彙總（10歲一組）</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="place-mode">出生地顯示方式</label>
+          <select id="place-mode">
+            <option value="top10" selected>前 10 大具體出生地</option>
+            <option value="top15">前 15 大具體出生地</option>
+            <option value="region">宏觀區域（美國本土 / 夏威夷 / 日本 / 其他）</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="stack-by">堆疊維度</label>
+          <select id="stack-by">
+            <option value="gender" selected>性別（男性 M / 女性 F）</option>
+            <option value="camp">拘留營區（前 5 大營區 + 其他）</option>
+            <option value="marital">婚姻狀態（單身 / 已婚 / 其他）</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="scale-mode">長條圖數值模式</label>
+          <select id="scale-mode">
+            <option value="count" selected>人數堆疊（絕對人數）</option>
+            <option value="percent">百分比堆疊（各地區內組成 100%）</option>
+          </select>
+        </div>
+
+        <div class="control-group" style="min-width:110px;">
+          <label for="ref-year">年齡基準年</label>
+          <input type="number" id="ref-year" value="1942" min="1940" max="1950" />
+        </div>
+
+        <div class="control-group" style="min-width:120px;">
+          <label for="min-sample">單一年齡最少人數門檻</label>
+          <input type="number" id="min-sample" value="10" min="1" max="1000" />
+        </div>
+
+        <div class="control-group" style="min-width:150px;">
+          <label for="age-filter">篩選特定年齡（如 25 或 0-20）</label>
+          <input type="text" id="age-filter" placeholder="全部年齡（留空）" />
+        </div>
+
+        <div class="control-group">
+          <label>選項</label>
+          <label class="checkbox-wrap">
+            <input type="checkbox" id="only-japanese" checked />
+            僅納入日裔 (w_ethnicity)
+          </label>
+        </div>
+
+        <div class="control-group">
+          <label>&nbsp;</label>
+          <label class="checkbox-wrap">
+            <input type="checkbox" id="group-others" checked />
+            其餘出生地合併為「其他」
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- 摘要統計 -->
+    <section class="stats-bar" id="stats-bar" style="display:none;"></section>
+
+    <!-- 圖例與快速年齡跳轉 -->
+    <section class="legend-bar" id="legend-bar" style="display:none;"></section>
+    <section class="age-nav" id="age-nav" style="display:none;"></section>
+
+    <!-- 圖表區 -->
+    <section id="charts-container">
+      <div class="empty-state">
+        <h3>尚未載入資料</h3>
+        <p>請點擊上方資料上傳欄位，選取 <strong>wra_拘留營名冊.csv</strong>。<br />載入完成後，系統將自動依每個年齡繪製出生地分布的堆疊長條圖。</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="tooltip"></div>
+
+  <script>
+    // =========================================================
+    // 1. 全域狀態與區域對照定義
+    // =========================================================
+    let rawRecords = null;
+    let totalRawRows = 0;
+
+    const JAPAN_PLACES = new Set([
+      'Honshu southern division',
+      'Kyushu',
+      'Honshu central division',
+      'Honshu northern division',
+      'Shikoku',
+      'Urban prefectures (Kyoto, Osaka and Tokyo)',
+      'Japan unspecified',
+      'Hokkaido or Yezu'
+    ]);
+
+    const HAWAII_PLACES = new Set([
+      'Honolulu county',
+      'Hawaii county',
+      'Kauai county',
+      'Maui county',
+      'Hawaii unspecified'
+    ]);
+
+    const OTHER_NON_US = new Set([
+      'Canada', 'Korea or Chosen', 'Taiwan or Formosa',
+      'Sakhalin or Saghalien or Karafuto', 'Mexico',
+      'South America', 'Other', '9V', '4E', '1'
+    ]);
+
+    function classifyBirthplaceRegion(place) {
+      if (!place) return '其他 / 未知';
+      if (JAPAN_PLACES.has(place)) return '日本本土 (Japan)';
+      if (HAWAII_PLACES.has(place)) return '夏威夷 (Hawaii)';
+      if (OTHER_NON_US.has(place)) return '其他海外地區';
+      return '美國本土與阿拉斯加 (US Mainland)';
+    }
+
+    const PALETTES = {
+      gender: {
+        '男性 (M)': '#2563eb',
+        '女性 (F)': '#ec4899',
+        '未知': '#94a3b8'
+      },
+      marital: {
+        'Single (未婚)': '#0ea5e9',
+        'Married (已婚)': '#10b981',
+        'Widowed (喪偶)': '#8b5cf6',
+        'Divorced / Separated (離婚/分居)': '#f59e0b',
+        '其他 / 未知': '#94a3b8'
+      },
+      campBase: ['#0f766e', '#2563eb', '#d97706', '#7c3aed', '#e11d48', '#64748b']
+    };
+
+    const AGE_GROUP_ORDER = [
+      '0–9歲', '10–19歲', '20–29歲', '30–39歲',
+      '40–49歲', '50–59歲', '60–69歲', '70歲以上'
+    ];
+
+    function getAgeGroupLabel(age) {
+      if (age <= 9) return '0–9歲';
+      if (age <= 19) return '10–19歲';
+      if (age <= 29) return '20–29歲';
+      if (age <= 39) return '30–39歲';
+      if (age <= 49) return '40–49歲';
+      if (age <= 59) return '50–59歲';
+      if (age <= 69) return '60–69歲';
+      return '70歲以上';
+    }
+
+    // =========================================================
+    // 2. 高效 RFC-4180 CSV 解析器（純 JS，僅抽取所需欄位）
+    // =========================================================
+    function parseDatasetCsv(text) {
+      const neededCols = [
+        'm_camp', 'm_birthyear', 'm_gender',
+        'w_ethnicity', 'w_maritalstatus', 'w_birthplace'
+      ];
+      const len = text.length;
+      let i = 0;
+      if (len > 0 && text.charCodeAt(0) === 0xFEFF) i = 1;
+
+      const headers = [];
+      let cur = '';
+      let inQuotes = false;
+
+      while (i < len) {
+        const ch = text[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (i + 1 < len && text[i + 1] === '"') {
+              cur += '"';
+              i += 2;
+              continue;
+            }
+            inQuotes = false;
+            i++;
+            continue;
+          }
+          cur += ch;
+          i++;
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+            i++;
+          } else if (ch === ',') {
+            headers.push(cur.trim());
+            cur = '';
+            i++;
+          } else if (ch === '\r') {
+            if (i + 1 < len && text[i + 1] === '\n') i++;
+            headers.push(cur.trim());
+            cur = '';
+            i++;
+            break;
+          } else if (ch === '\n') {
+            headers.push(cur.trim());
+            cur = '';
+            i++;
+            break;
+          } else {
+            cur += ch;
+            i++;
+          }
+        }
+      }
+
+      const neededIdxSet = new Map();
+      for (let idx = 0; idx < headers.length; idx++) {
+        if (neededCols.includes(headers[idx])) {
+          neededIdxSet.set(idx, headers[idx]);
+        }
+      }
+
+      const result = [];
+      let rowObj = {};
+      let colIdx = 0;
+      cur = '';
+      inQuotes = false;
+
+      while (i < len) {
+        const ch = text[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (i + 1 < len && text[i + 1] === '"') {
+              cur += '"';
+              i += 2;
+              continue;
+            }
+            inQuotes = false;
+            i++;
+            continue;
+          }
+          cur += ch;
+          i++;
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+            i++;
+          } else if (ch === ',') {
+            const name = neededIdxSet.get(colIdx);
+            if (name !== undefined) rowObj[name] = cur;
+            cur = '';
+            colIdx++;
+            i++;
+          } else if (ch === '\r' || ch === '\n') {
+            if (ch === '\r' && i + 1 < len && text[i + 1] === '\n') i++;
+            const name = neededIdxSet.get(colIdx);
+            if (name !== undefined) rowObj[name] = cur;
+            if (colIdx > 0 || cur !== '') {
+              result.push(rowObj);
+            }
+            rowObj = {};
+            cur = '';
+            colIdx = 0;
+            i++;
+          } else {
+            cur += ch;
+            i++;
+          }
+        }
+      }
+
+      if (colIdx > 0 || cur !== '') {
+        const name = neededIdxSet.get(colIdx);
+        if (name !== undefined) rowObj[name] = cur;
+        result.push(rowObj);
+      }
+
+      return result;
+    }
+
+    // =========================================================
+    // 3. 檔案上傳事件處理
+    // =========================================================
+    const dz = document.getElementById('dz-data');
+    const fileInput = document.getElementById('file-data');
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleDataFile(e.target.files[0]);
+      }
+    });
+
+    dz.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dz.classList.add('dragover');
+    });
+
+    dz.addEventListener('dragleave', () => {
+      dz.classList.remove('dragover');
+    });
+
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleDataFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    async function handleDataFile(file) {
+      const loading = document.getElementById('loading-msg');
+      loading.classList.add('active');
+      loading.textContent = `正在讀取 ${file.name} (${(file.size / 1024 / 1024).toFixed(1)} MB)...`;
+
+      await new Promise(r => setTimeout(r, 20));
+      const t0 = performance.now();
+      const text = await file.text();
+      loading.textContent = `正在解析 CSV 資料並統計各年齡出生地...`;
+      await new Promise(r => setTimeout(r, 20));
+
+      rawRecords = parseDatasetCsv(text);
+      totalRawRows = rawRecords.length;
+      const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+
+      if (totalRawRows === 0 || rawRecords[0].m_birthyear === undefined || rawRecords[0].w_birthplace === undefined) {
+        rawRecords = null;
+        dz.classList.remove('loaded');
+        const badge = document.getElementById('badge-data');
+        badge.className = 'badge badge-wait';
+        badge.textContent = '欄位不符';
+        const st = document.getElementById('status-data');
+        st.style.color = '#b91c1c';
+        st.textContent = `檔案 ${file.name} 缺少 m_birthyear 或 w_birthplace 欄位，請確認是否上傳了主資料檔（wra_拘留營名冊.csv）`;
+        loading.classList.remove('active');
+        return;
+      }
+
+      dz.classList.add('loaded');
+      const badge = document.getElementById('badge-data');
+      badge.className = 'badge badge-ok';
+      badge.textContent = '已載入';
+      const st = document.getElementById('status-data');
+      st.style.color = '';
+      st.textContent = `${file.name}｜共 ${totalRawRows.toLocaleString()} 筆資料（耗時 ${elapsed} 秒）`;
+
+      document.getElementById('controls-panel').classList.add('visible');
+      renderCharts();
+      loading.classList.remove('active');
+    }
+
+    // =========================================================
+    // 4. 資料彙總與繪圖
+    // =========================================================
+    function parseAgeFilter(filterStr) {
+      const s = filterStr.trim();
+      if (!s) return null;
+      const rangeMatch = s.match(/^(\d+)\s*[-~～]\s*(\d+)$/);
+      if (rangeMatch) {
+        const a = parseInt(rangeMatch[1], 10);
+        const b = parseInt(rangeMatch[2], 10);
+        return { min: Math.min(a, b), max: Math.max(a, b) };
+      }
+      if (/^\d+$/.test(s)) {
+        const v = parseInt(s, 10);
+        return { min: v, max: v };
+      }
+      return null;
+    }
+
+    function getStackCategory(rec, stackBy, topCamps) {
+      if (stackBy === 'gender') {
+        const g = (rec.m_gender || '').trim();
+        if (g === 'M') return '男性 (M)';
+        if (g === 'F') return '女性 (F)';
+        return '未知';
+      }
+      if (stackBy === 'marital') {
+        const m = (rec.w_maritalstatus || '').trim();
+        if (m === 'Single') return 'Single (未婚)';
+        if (m === 'Married') return 'Married (已婚)';
+        if (m === 'Widowed') return 'Widowed (喪偶)';
+        if (m === 'Divorced' || m === 'Separated') return 'Divorced / Separated (離婚/分居)';
+        return '其他 / 未知';
+      }
+      if (stackBy === 'camp') {
+        const c = (rec.m_camp || '').trim();
+        return topCamps.includes(c) ? c : '其他營區';
+      }
+      return '其他';
+    }
+
+    function renderCharts() {
+      if (!rawRecords) return;
+
+      const viewMode = document.getElementById('view-mode').value;
+      const placeMode = document.getElementById('place-mode').value;
+      const stackBy = document.getElementById('stack-by').value;
+      const scaleMode = document.getElementById('scale-mode').value;
+      const refYear = parseInt(document.getElementById('ref-year').value, 10) || 1942;
+      const minSample = parseInt(document.getElementById('min-sample').value, 10) || 1;
+      const ageFilter = parseAgeFilter(document.getElementById('age-filter').value);
+      const onlyJapanese = document.getElementById('only-japanese').checked;
+      const groupOthers = document.getElementById('group-others').checked;
+
+      // 統計前 5 大營區
+      const campCounts = new Map();
+      if (stackBy === 'camp') {
+        for (const r of rawRecords) {
+          const c = (r.m_camp || '').trim();
+          if (c) campCounts.set(c, (campCounts.get(c) || 0) + 1);
+        }
+      }
+      const topCamps = [...campCounts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(x => x[0]);
+
+      let stackKeys = [];
+      let stackColorMap = {};
+      if (stackBy === 'gender') {
+        stackKeys = ['男性 (M)', '女性 (F)', '未知'];
+        stackColorMap = PALETTES.gender;
+      } else if (stackBy === 'marital') {
+        stackKeys = [
+          'Single (未婚)', 'Married (已婚)', 'Widowed (喪偶)',
+          'Divorced / Separated (離婚/分居)', '其他 / 未知'
+        ];
+        stackColorMap = PALETTES.marital;
+      } else {
+        stackKeys = [...topCamps, '其他營區'];
+        stackKeys.forEach((k, idx) => {
+          stackColorMap[k] = PALETTES.campBase[idx % PALETTES.campBase.length];
+        });
+      }
+
+      let filteredPeople = 0;
+      let totalUsBorn = 0;
+      let totalJapanBorn = 0;
+      const ageBuckets = new Map();
+
+      for (const r of rawRecords) {
+        if (onlyJapanese) {
+          const eth = (r.w_ethnicity || '').trim();
+          if (!eth.startsWith('Japanese')) continue;
+        }
+
+        const by = parseInt(r.m_birthyear, 10);
+        if (Number.isNaN(by)) continue;
+        const age = refYear - by;
+        if (age < 0 || age > 120) continue;
+        if (ageFilter && (age < ageFilter.min || age > ageFilter.max)) continue;
+
+        const rawPlace = (r.w_birthplace || '').trim();
+        if (!rawPlace) continue;
+
+        filteredPeople++;
+
+        const region = classifyBirthplaceRegion(rawPlace);
+        const isUs = region === '美國本土與阿拉斯加 (US Mainland)' || region === '夏威夷 (Hawaii)';
+        const isJp = region === '日本本土 (Japan)';
+        if (isUs) totalUsBorn++;
+        if (isJp) totalJapanBorn++;
+
+        const displayPlace = placeMode === 'region' ? region : rawPlace;
+
+        const bucketKey = viewMode === 'single' ? String(age) : getAgeGroupLabel(age);
+        let bucket = ageBuckets.get(bucketKey);
+        if (!bucket) {
+          bucket = {
+            key: bucketKey,
+            label: viewMode === 'single' ? `${age} 歲 (出生年 ${by})` : bucketKey,
+            sortKey: viewMode === 'single' ? age : AGE_GROUP_ORDER.indexOf(bucketKey),
+            totalPeople: 0,
+            usBorn: 0,
+            jpBorn: 0,
+            placeMap: new Map()
+          };
+          ageBuckets.set(bucketKey, bucket);
+        }
+
+        bucket.totalPeople++;
+        if (isUs) bucket.usBorn++;
+        if (isJp) bucket.jpBorn++;
+
+        const stackCat = getStackCategory(r, stackBy, topCamps);
+        let pItem = bucket.placeMap.get(displayPlace);
+        if (!pItem) {
+          pItem = {
+            place: displayPlace,
+            region,
+            total: 0,
+            stacks: new Map()
+          };
+          bucket.placeMap.set(displayPlace, pItem);
+        }
+        pItem.total++;
+        pItem.stacks.set(stackCat, (pItem.stacks.get(stackCat) || 0) + 1);
+      }
+
+      const validBuckets = [...ageBuckets.values()]
+        .filter(b => b.totalPeople > 0 && (viewMode === 'group' || b.totalPeople >= minSample))
+        .sort((a, b) => a.sortKey - b.sortKey);
+
+      renderStatsBar({
+        totalRawRows,
+        filteredPeople,
+        totalUsBorn,
+        totalJapanBorn,
+        chartCount: validBuckets.length,
+        viewMode,
+        minSample
+      });
+
+      renderLegend(stackKeys, stackColorMap, validBuckets);
+      renderAgeNav(validBuckets, viewMode);
+
+      const container = document.getElementById('charts-container');
+      if (validBuckets.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h3>沒有符合條件的年齡圖表</h3>
+            <p>請嘗試調低「單一年齡最少人數門檻」或清空年齡篩選條件。</p>
+          </div>`;
+        return;
+      }
+
+      const topN = placeMode === 'top15' ? 15 : 10;
+      const frag = document.createDocumentFragment();
+      const grid = document.createElement('div');
+      grid.className = 'charts-grid';
+
+      for (const bucket of validBuckets) {
+        const sortedPlaces = [...bucket.placeMap.values()].sort((a, b) => b.total - a.total);
+        let bars;
+        if (placeMode === 'region') {
+          bars = sortedPlaces;
+        } else {
+          bars = sortedPlaces.slice(0, topN);
+          if (groupOthers && sortedPlaces.length > topN) {
+            const rest = sortedPlaces.slice(topN);
+            const otherItem = {
+              place: `其他出生地（共 ${rest.length} 處）`,
+              region: '混合地區',
+              total: 0,
+              stacks: new Map()
+            };
+            for (const item of rest) {
+              otherItem.total += item.total;
+              for (const [sk, cnt] of item.stacks.entries()) {
+                otherItem.stacks.set(sk, (otherItem.stacks.get(sk) || 0) + cnt);
+              }
+            }
+            bars.push(otherItem);
+          }
+        }
+
+        const card = createChartCard(bucket, bars, stackKeys, stackColorMap, scaleMode);
+        grid.appendChild(card);
+      }
+
+      frag.appendChild(grid);
+      container.innerHTML = '';
+      container.appendChild(frag);
+    }
+
+    function renderStatsBar({ totalRawRows, filteredPeople, totalUsBorn, totalJapanBorn, chartCount, viewMode, minSample }) {
+      const bar = document.getElementById('stats-bar');
+      bar.style.display = 'grid';
+      const usPct = filteredPeople > 0 ? ((totalUsBorn / filteredPeople) * 100).toFixed(1) : '0.0';
+      const jpPct = filteredPeople > 0 ? ((totalJapanBorn / filteredPeople) * 100).toFixed(1) : '0.0';
+      bar.innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">納入分析人數</div>
+          <div class="stat-value">${filteredPeople.toLocaleString()} 人</div>
+          <div class="stat-sub">資料集總筆數：${totalRawRows.toLocaleString()}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">美國本土／夏威夷出生</div>
+          <div class="stat-value">${totalUsBorn.toLocaleString()} 人 (${usPct}%)</div>
+          <div class="stat-sub">主要為二世／三世</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">日本本土出生</div>
+          <div class="stat-value">${totalJapanBorn.toLocaleString()} 人 (${jpPct}%)</div>
+          <div class="stat-sub">主要為第一代移民（一世）</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">產出圖表數量</div>
+          <div class="stat-value">${chartCount} 張</div>
+          <div class="stat-sub">${viewMode === 'single' ? `單一年齡（≥ ${minSample} 人）` : '年齡區間彙總'}</div>
+        </div>
+      `;
+    }
+
+    function renderLegend(stackKeys, stackColorMap, validBuckets) {
+      const bar = document.getElementById('legend-bar');
+      const usedKeys = new Set();
+      for (const b of validBuckets) {
+        for (const item of b.placeMap.values()) {
+          for (const k of item.stacks.keys()) usedKeys.add(k);
+        }
+      }
+      const activeKeys = stackKeys.filter(k => usedKeys.has(k));
+      bar.style.display = 'flex';
+      bar.innerHTML = `<span class="legend-title">堆疊圖例：</span>` +
+        activeKeys.map(k => `
+          <span class="legend-item">
+            <span class="legend-swatch" style="background:${stackColorMap[k]};"></span>
+            ${escapeHtml(k)}
+          </span>
+        `).join('');
+    }
+
+    function renderAgeNav(validBuckets, viewMode) {
+      const nav = document.getElementById('age-nav');
+      if (validBuckets.length === 0) {
+        nav.style.display = 'none';
+        return;
+      }
+      nav.style.display = 'flex';
+      if (viewMode === 'group') {
+        nav.innerHTML = `<span class="age-nav-label">快速跳轉：</span>` +
+          validBuckets.map(b =>
+            `<button class="nav-pill" onclick="scrollToChart('chart-${cssSafe(b.key)}')">${escapeHtml(b.key)}</button>`
+          ).join('');
+      } else {
+        const decades = [0, 10, 20, 30, 40, 50, 60, 70, 80];
+        const pills = [];
+        for (const d of decades) {
+          const target = validBuckets.find(b => b.sortKey >= d && b.sortKey < d + 10);
+          if (target) {
+            const label = d === 0 ? '0–9歲' : `${d}–${d + 9}歲`;
+            pills.push(`<button class="nav-pill" onclick="scrollToChart('chart-${cssSafe(target.key)}')">${label} (${target.sortKey}歲起)</button>`);
+          }
+        }
+        nav.innerHTML = `<span class="age-nav-label">快速跳轉至年齡段：</span>` + pills.join('');
+      }
+    }
+
+    window.scrollToChart = function (id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
+    // =========================================================
+    // 5. 建立單張 SVG 水平堆疊長條圖
+    // =========================================================
+    function createChartCard(bucket, bars, stackKeys, stackColorMap, scaleMode) {
+      const card = document.createElement('article');
+      card.className = 'chart-card';
+      card.id = `chart-${cssSafe(bucket.key)}`;
+
+      const usPct = ((bucket.usBorn / bucket.totalPeople) * 100).toFixed(1);
+      const jpPct = ((bucket.jpBorn / bucket.totalPeople) * 100).toFixed(1);
+
+      const header = document.createElement('div');
+      header.className = 'chart-header';
+      header.innerHTML = `
+        <div class="chart-title">${escapeHtml(bucket.label)}</div>
+        <div class="chart-meta">
+          共 <strong>${bucket.totalPeople.toLocaleString()}</strong> 人
+          <span class="region-pill pill-us">美國/夏威夷 ${usPct}%</span>
+          <span class="region-pill pill-jp">日本 ${jpPct}%</span>
+        </div>
+      `;
+      card.appendChild(header);
+
+      const svgWidth = 660;
+      const marginLeft = 246;
+      const marginRight = 92;
+      const marginTop = 10;
+      const marginBottom = 28;
+      const rowHeight = 29;
+      const barHeight = 19;
+      const plotWidth = svgWidth - marginLeft - marginRight;
+      const svgHeight = marginTop + bars.length * rowHeight + marginBottom;
+
+      const maxVal = scaleMode === 'percent'
+        ? 100
+        : Math.max(1, ...bars.map(d => d.total));
+
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+      svg.setAttribute('class', 'chart-svg');
+
+      const ticks = 4;
+      for (let t = 0; t <= ticks; t++) {
+        const ratio = t / ticks;
+        const x = marginLeft + ratio * plotWidth;
+        const tickVal = scaleMode === 'percent'
+          ? `${Math.round(ratio * 100)}%`
+          : Math.round(ratio * maxVal).toLocaleString();
+
+        const line = document.createElementNS(svgNS, 'line');
+        line.setAttribute('x1', x);
+        line.setAttribute('x2', x);
+        line.setAttribute('y1', marginTop);
+        line.setAttribute('y2', svgHeight - marginBottom);
+        line.setAttribute('stroke', t === 0 ? '#94a3b8' : '#e2e8f0');
+        line.setAttribute('stroke-width', '1');
+        svg.appendChild(line);
+
+        const lbl = document.createElementNS(svgNS, 'text');
+        lbl.setAttribute('x', x);
+        lbl.setAttribute('y', svgHeight - 8);
+        lbl.setAttribute('text-anchor', 'middle');
+        lbl.setAttribute('font-size', '10.5');
+        lbl.setAttribute('fill', '#64748b');
+        lbl.textContent = tickVal;
+        svg.appendChild(lbl);
+      }
+
+      bars.forEach((item, idx) => {
+        const yCenter = marginTop + idx * rowHeight + rowHeight / 2;
+        const yBar = yCenter - barHeight / 2;
+
+        const shortPlace = item.place.length > 31
+          ? item.place.slice(0, 30) + '…'
+          : item.place;
+
+        const labelEl = document.createElementNS(svgNS, 'text');
+        labelEl.setAttribute('x', marginLeft - 8);
+        labelEl.setAttribute('y', yCenter + 4);
+        labelEl.setAttribute('text-anchor', 'end');
+        labelEl.setAttribute('font-size', '11.5');
+        labelEl.setAttribute('fill', '#1e293b');
+        labelEl.textContent = `${idx + 1}. ${shortPlace}`;
+        labelEl.style.cursor = 'help';
+        attachTooltip(labelEl, bucket, item, stackKeys);
+        svg.appendChild(labelEl);
+
+        let curX = marginLeft;
+        for (const sk of stackKeys) {
+          const cnt = item.stacks.get(sk) || 0;
+          if (cnt <= 0) continue;
+
+          const val = scaleMode === 'percent' ? (cnt / item.total) * 100 : cnt;
+          const w = (val / maxVal) * plotWidth;
+
+          const rect = document.createElementNS(svgNS, 'rect');
+          rect.setAttribute('x', curX);
+          rect.setAttribute('y', yBar);
+          rect.setAttribute('width', Math.max(w, 0.8));
+          rect.setAttribute('height', barHeight);
+          rect.setAttribute('fill', stackColorMap[sk]);
+          rect.setAttribute('class', 'bar-seg');
+          attachTooltip(rect, bucket, item, stackKeys, sk);
+          svg.appendChild(rect);
+
+          curX += w;
+        }
+
+        const pctOfBucket = ((item.total / bucket.totalPeople) * 100).toFixed(1);
+        const valText = document.createElementNS(svgNS, 'text');
+        valText.setAttribute('x', curX + 6);
+        valText.setAttribute('y', yCenter + 4);
+        valText.setAttribute('font-size', '10.8');
+        valText.setAttribute('font-weight', '600');
+        valText.setAttribute('fill', '#334155');
+        valText.textContent = `${item.total.toLocaleString()} (${pctOfBucket}%)`;
+        svg.appendChild(valText);
+      });
+
+      const wrap = document.createElement('div');
+      wrap.className = 'chart-svg-wrap';
+      wrap.appendChild(svg);
+      card.appendChild(wrap);
+      return card;
+    }
+
+    // =========================================================
+    // 6. Tooltip 互動
+    // =========================================================
+    const tooltip = document.getElementById('tooltip');
+
+    function attachTooltip(el, bucket, item, stackKeys, focusKey = null) {
+      el.addEventListener('mouseenter', (e) => {
+        const pctAll = ((item.total / bucket.totalPeople) * 100).toFixed(1);
+        let rowsHtml = '';
+        for (const sk of stackKeys) {
+          const c = item.stacks.get(sk) || 0;
+          if (c === 0) continue;
+          const p = ((c / item.total) * 100).toFixed(1);
+          const highlight = sk === focusKey ? 'font-weight:700;color:#fde047;' : '';
+          rowsHtml += `
+            <div class="tt-row" style="${highlight}">
+              <span>${escapeHtml(sk)}</span>
+              <span>${c.toLocaleString()} 人 (${p}%)</span>
+            </div>`;
+        }
+
+        tooltip.innerHTML = `
+          <div class="tt-title">${escapeHtml(bucket.label)}｜${escapeHtml(item.place)}</div>
+          <div class="tt-row" style="margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.15);padding-bottom:4px;">
+            <span>該出生地人數</span>
+            <span><strong>${item.total.toLocaleString()}</strong> 人 (佔本年齡 ${pctAll}%)</span>
+          </div>
+          ${rowsHtml}
+        `;
+        tooltip.style.display = 'block';
+        moveTooltip(e);
+      });
+
+      el.addEventListener('mousemove', moveTooltip);
+      el.addEventListener('mouseleave', () => {
+        tooltip.style.display = 'none';
+      });
+    }
+
+    function moveTooltip(e) {
+      const pad = 14;
+      let x = e.clientX + pad;
+      let y = e.clientY + pad;
+      const rect = tooltip.getBoundingClientRect();
+      if (x + rect.width > window.innerWidth - 10) {
+        x = e.clientX - rect.width - pad;
+      }
+      if (y + rect.height > window.innerHeight - 10) {
+        y = e.clientY - rect.height - pad;
+      }
+      tooltip.style.left = `${x}px`;
+      tooltip.style.top = `${y}px`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function cssSafe(str) {
+      return String(str).replace(/[^a-zA-Z0-9_-]/g, '_');
+    }
+
+    // =========================================================
+    // 7. 綁定 UI 控制項
+    // =========================================================
+    const controlIds = [
+      'view-mode', 'place-mode', 'stack-by', 'scale-mode',
+      'ref-year', 'min-sample', 'age-filter', 'only-japanese', 'group-others'
+    ];
+    for (const id of controlIds) {
+      const el = document.getElementById(id);
+      const evt = (el.tagName === 'INPUT' && el.type === 'text') ? 'input' : 'change';
+      el.addEventListener(evt, () => renderCharts());
+    }
+  </script>
+</body>
+</html>
